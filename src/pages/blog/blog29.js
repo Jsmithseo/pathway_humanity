@@ -59,20 +59,6 @@ export default function HolidayRecoveryAndMentalHealth() {
             color: "#fff",
           }}
         >
-          <img
-            src="/images/holiday-recovery-support.jpg"
-            alt="Illustration of two friends sharing tea and a supportive conversation during the holidays"
-            width="1536"
-            height="1024"
-            style={{
-              display: "block",
-              width: "100%",
-              height: "auto",
-              borderRadius: "0.5rem",
-              marginBottom: "2rem",
-            }}
-          />
-
           <p>
             An invitation arrives, and before you answer, you’re already thinking
             about who will be there, what questions they might ask, and whether
