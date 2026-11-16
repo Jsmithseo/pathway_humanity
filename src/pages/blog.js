@@ -16,6 +16,13 @@ import {
 
 const posts = [
   {
+    id: 27,
+    title: "Protecting Your Recovery and Mental Health During the Holidays",
+    slug: "/blog/blog29",
+    image: "/images/holiday-recovery-support.jpg",
+    date: "November 16, 2026",
+  },
+  {
     id: 26,
     title: "A Check-In Can Change the Day: Building Everyday Mental Health Support",
     slug: "/blog/blog28",
