@@ -13,7 +13,7 @@ export default function HolidayRecoveryAndMentalHealth() {
     "Practical ways to navigate holiday expectations, protect your recovery, and stay connected to mental health support.";
   const url = "https://www.pathwayhumanity.com/blog/blog29";
   const image =
-    "https://www.pathwayhumanity.com/images/holiday-recovery-support.jpg";
+    "https://www.pathwayhumanity.com/images/holiday-recovery-coffee-photo.jpg";
 
   return (
     <>
@@ -28,7 +28,7 @@ export default function HolidayRecoveryAndMentalHealth() {
         <meta property="og:image" content={image} />
         <meta
           property="og:image:alt"
-          content="Illustration of two friends sharing tea and a supportive conversation during the holidays"
+          content="Two friends talking over coffee at a cafe"
         />
         <meta property="article:published_time" content="2026-11-16" />
         <meta name="twitter:card" content="summary_large_image" />

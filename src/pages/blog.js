@@ -19,7 +19,9 @@ const posts = [
     id: 27,
     title: "Protecting Your Recovery and Mental Health During the Holidays",
     slug: "/blog/blog29",
-    image: "/images/holiday-recovery-support.jpg",
+    // Photo by Brooke Cagle: https://unsplash.com/photos/VQSSkPs-Foo (Unsplash License).
+    image: "/images/holiday-recovery-coffee-photo.jpg",
+    imageAlt: "Two friends talking over coffee at a cafe",
     date: "November 16, 2026",
   },
   {
@@ -239,7 +241,7 @@ export default function BlogPage() {
                     <CardImg
                       top
                       src={post.image}
-                      alt={post.title}
+                      alt={post.imageAlt || post.title}
                       style={{
                         width: "100%",
                         height: "100%",
