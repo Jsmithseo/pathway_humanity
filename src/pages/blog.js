@@ -16,6 +16,14 @@ import {
 
 const posts = [
   {
+    id: 28,
+    title: "When the Holidays Feel Different: Small Ways to Stay Connected",
+    slug: "/blog/blog30",
+    image: "/images/holiday-connection.jpg",
+    imageAlt: "Three neighbors talking over bowls of soup at a kitchen table",
+    date: "November 27, 2026",
+  },
+  {
     id: 27,
     title: "Protecting Your Recovery and Mental Health During the Holidays",
     slug: "/blog/blog29",
