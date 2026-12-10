@@ -16,6 +16,14 @@ import {
 
 const posts = [
   {
+    id: 29,
+    title: "How to Ask for Help When You Don’t Know Where to Start",
+    slug: "/blog/blog31",
+    image: "/images/asking-for-help.jpg",
+    imageAlt: "A person looking at a phone beside an open notebook",
+    date: "December 10, 2026",
+  },
+  {
     id: 28,
     title: "When the Holidays Feel Different: Small Ways to Stay Connected",
     slug: "/blog/blog30",
