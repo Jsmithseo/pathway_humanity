@@ -16,6 +16,14 @@ import {
 
 const posts = [
   {
+    id: 30,
+    title: "Finding Your Path After High School",
+    slug: "/blog/blog32",
+    image: "/images/youth-career-pathways.jpg",
+    imageAlt: "Three young people exploring their career options with a mentor",
+    date: "December 23, 2026",
+  },
+  {
     id: 29,
     title: "How to Ask for Help When You Don’t Know Where to Start",
     slug: "/blog/blog31",
