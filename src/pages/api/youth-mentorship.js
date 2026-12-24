@@ -1,43 +1,52 @@
 import twilio from "twilio";
+import { checkBotId } from "botid/server";
 import { inbox, validateApplication } from "../../lib/mentorship";
+import { deliveryOptions } from "../../lib/mentorshipDelivery";
 import { messages, sendEmail } from "../../lib/mentorshipMessages";
 
 export const config = { api: { bodyParser: { sizeLimit: "16kb" } } };
 
-async function verifyCaptcha(token) {
-  const response = await fetch("https://www.google.com/recaptcha/api/siteverify", {
-    method: "POST",
-    body: new URLSearchParams({ secret: process.env.MENTORSHIP_RECAPTCHA_SECRET, response: token }),
-    signal: AbortSignal.timeout(5000),
+async function sendText(client, text, requestId) {
+  const messagingServiceSid = process.env.TWILIO_MESSAGING_SERVICE_SID;
+  // A browser can retry after Twilio accepted a text but before it received our response.
+  const recent = await client.messages.list({ to: text.to, limit: 10 });
+  const duplicate = recent.some(message =>
+    message.messagingServiceSid === messagingServiceSid &&
+    message.body === text.body &&
+    message.dateCreated > Date.now() - 10 * 60 * 1000 &&
+    !["failed", "undelivered", "canceled"].includes(message.status)
+  );
+  if (duplicate) return;
+  await client.messages.create({
+    ...text,
+    messagingServiceSid,
+    statusCallback: "https://www.pathwayhumanity.com/api/mentorship-replies?application=" + requestId,
   });
-  const result = await response.json();
-  return result.success && ["pathwayhumanity.com", "www.pathwayhumanity.com"].includes(result.hostname);
 }
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).end();
   if (!req.headers["content-type"]?.startsWith("application/json")) return res.status(415).end();
 
-  const { requestId, token, data } = req.body || {};
+  const { requestId, data } = req.body || {};
   const application = validateApplication(data);
   if (!application || typeof requestId !== "string" || !/^[a-f0-9-]{36}$/.test(requestId)) {
     return res.status(400).end();
   }
-  const { RESEND_API_KEY, MENTORSHIP_FROM, MENTORSHIP_RECAPTCHA_SECRET,
-    TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_MESSAGING_SERVICE_SID } = process.env;
-  if (!RESEND_API_KEY || !MENTORSHIP_FROM || !MENTORSHIP_RECAPTCHA_SECRET ||
-      !/^AC[a-f0-9]{32}$/i.test(TWILIO_ACCOUNT_SID) || !TWILIO_AUTH_TOKEN ||
-      !/^MG[a-f0-9]{32}$/i.test(TWILIO_MESSAGING_SERVICE_SID)) {
+  const { preview, email, texting } = deliveryOptions();
+  if (preview || !email || (!texting && (application.sms || application.guardianSms))) {
     return res.status(503).end();
   }
 
   try {
-    if (!token || !await verifyCaptcha(token)) return res.status(403).end();
+    const verification = await checkBotId({
+      advancedOptions: { headers: req.headers, checkLevel: "basic" },
+    });
+    if (verification.isBot) return res.status(403).end();
     await sendEmail({
       to: inbox,
       subject: "New Pathway VIP application " + requestId,
-      text: Object.entries(application).map(([key, value]) => key + ": " + value).join("\n") +
-        "\nSubmitted: " + new Date().toISOString(),
+      text: Object.entries(application).map(([key, value]) => key + ": " + value).join("\n"),
     }, "application-" + requestId);
   } catch {
     return res.status(503).end();
@@ -45,10 +54,11 @@ export default async function handler(req, res) {
 
   // A failed confirmation should never cause an applicant to submit twice.
   const { emails, texts } = messages(application);
-  const client = twilio(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, { timeout: 8000 });
+  const { TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN } = process.env;
+  const client = texts.length ? twilio(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, { timeout: 8000 }) : null;
   const results = await Promise.allSettled([
     ...emails.map((email, index) => sendEmail(email, "confirmation-" + requestId + "-" + index)),
-    ...texts.map(text => client.messages.create({ ...text, messagingServiceSid: TWILIO_MESSAGING_SERVICE_SID })),
+    ...texts.map(text => sendText(client, text, requestId)),
   ]);
   if (results.some(result => result.status === "rejected")) {
     await sendEmail({

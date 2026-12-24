@@ -1,6 +1,6 @@
 import { funding, inbox } from "./mentorship";
 
-const contact = "mentorship@pathwayhumanity.com | (888) 710-7760 ext. 2";
+const contact = inbox + " | (888) 710-7760 ext. 2";
 const signature = `The Pathway Humanity Mentorship Team
 ${contact}
 pathwayhumanity.com
@@ -21,6 +21,7 @@ export function messages(data) {
     emails.push({
       to: email,
       subject: "We got your Pathway VIP application!",
+      preview: "Here's what happens next with Pathway Humanity.",
       text: `Hey ${firstName},
 
 Thanks for applying to the Pathway VIP Youth Mentorship Program! We're excited to learn more about you and help you work toward your goals.
@@ -28,10 +29,12 @@ Thanks for applying to the Pathway VIP Youth Mentorship Program! We're excited t
 What happens next?
 
 1. Quick Review: Our mentorship team is looking over your interests and goals to get a feel for what you're excited about.
-2. We'll Reach Out: Expect a ${data.contact.toLowerCase()} within 1–2 business days with your next steps.
+2. We'll Reach Out: Expect ${data.contact === "Email" ? "an email" : "a " + data.contact.toLowerCase()} within 1–2 business days with your next steps.
 ${guardianName ? "3. Parent/Guardian Check-In: We'll also contact your parent or guardian to confirm program consent.\n4" : "3"}. Start Stacking Points: Once you're officially enrolled, you'll start with 100 welcome points you can put toward real-world experiences and rewards.
 
 Have a question before we reach out? Just reply to this email or call us at (888) 710-7760 ext. 2.
+
+Follow us on Instagram @pathway_humanity.
 
 Talk soon,
 ${signature}`,
@@ -46,7 +49,8 @@ ${signature}`,
   if (guardianEmail) {
     emails.push({
       to: guardianEmail,
-      subject: "Your teen's application to Pathway Humanity's Youth Mentorship Program",
+      subject: `${firstName}'s application to Pathway Humanity's Youth Mentorship Program`,
+      preview: "Quick program overview and parent/guardian consent next steps.",
       text: `Hi ${guardianName},
 
 ${firstName} recently applied to join Pathway VIP, Pathway Humanity's free Youth Mentorship Program for Contra Costa County youth ages 13–19. Because ${firstName} is under 18, we'd like to share program details and confirm your consent before moving forward.
@@ -63,6 +67,12 @@ ${signature}`,
 }
 
 export async function sendEmail(message, key) {
+  const { preview, ...email } = message;
+  if (preview) {
+    const text = email.text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    email.html = `<div style="display:none;max-height:0;overflow:hidden">${preview}</div>` +
+      `<div style="font:16px/1.5 Arial,sans-serif">${text.replaceAll("\n", "<br>")}</div>`;
+  }
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -70,7 +80,7 @@ export async function sendEmail(message, key) {
       "Content-Type": "application/json",
       "Idempotency-Key": key,
     },
-    body: JSON.stringify({ from: process.env.MENTORSHIP_FROM, reply_to: inbox, ...message }),
+    body: JSON.stringify({ from: process.env.MENTORSHIP_FROM, reply_to: inbox, ...email }),
     signal: AbortSignal.timeout(8000),
   });
   if (!response.ok) throw new Error("Email delivery failed");

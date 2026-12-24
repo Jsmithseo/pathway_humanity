@@ -86,6 +86,7 @@ export function validateApplication(input) {
   const field = (key, required = true, limit = 120) => {
     const value = input[key] ?? "";
     if (typeof value !== "string" || value.length > limit || (required && !value.trim())) return false;
+    if (key !== "notes" && /[\r\n]/.test(value)) return false;
     data[key] = value.trim();
     return true;
   };

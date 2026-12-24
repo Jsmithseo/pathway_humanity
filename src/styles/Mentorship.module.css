@@ -23,6 +23,12 @@
   font-weight: 600;
 }
 
+.notice {
+  background: #e0f6f4;
+  border-left: 4px solid #006b69;
+  padding: .85rem 1rem;
+}
+
 .application h2, .application legend {
   font-size: 1.4rem;
   margin-bottom: 1rem;

@@ -1,10 +1,19 @@
 import Head from "next/head";
 import { useRef, useState } from "react";
-import ReCAPTCHA from "react-google-recaptcha";
+import { BotIdClient } from "botid/client";
 import MainNavBar from "../components/MainNavBar";
 import Footer from "../components/Footer";
-import { ageOn, choices, funding, inbox, localDate, phoneNumber } from "../lib/mentorship";
+import { ageOn, choices, funding, inbox, localDate, phoneNumber, validateApplication } from "../lib/mentorship";
+import { deliveryOptions } from "../lib/mentorshipDelivery";
 import styles from "../styles/Mentorship.module.css";
+
+export function getStaticProps() {
+  return { props: deliveryOptions() };
+}
+
+const protectedRoutes = [
+  { path: "/api/youth-mentorship", method: "POST", advancedOptions: { checkLevel: "basic" } },
+];
 
 function Field({ name, label, options, required = true, type = "text", ...props }) {
   const control = { id: name, name, required, ...props };
@@ -64,10 +73,12 @@ function TextConsent({ guardian, required }) {
   );
 }
 
-function Confirmation({ minor }) {
+function Confirmation({ minor, preview }) {
   return (
     <section className={styles.success}>
-      <h1 tabIndex={-1} ref={element => element?.focus()}>Application Received—You’re on the List!</h1>
+      <h1 tabIndex={-1} ref={element => element?.focus()}>
+        {preview && "Sample confirmation • "}Application Received—You’re on the List!
+      </h1>
       <p>Thanks for applying to Pathway VIP with Pathway Humanity. Our mentorship team is reviewing your interests and goals.</p>
       <h2>What happens next?</h2>
       <p>Expect to hear from us within 1–2 business days via the contact method you chose.</p>
@@ -79,15 +90,15 @@ function Confirmation({ minor }) {
   );
 }
 
-export default function YouthMentorshipApplication() {
+export default function YouthMentorshipApplication({ preview, email, texting }) {
   const [age, setAge] = useState(null);
   const [answers, setAnswers] = useState({});
   const [status, setStatus] = useState("");
-  const captcha = useRef(null);
   const requestId = useRef(null);
   const minor = age >= 13 && age < 18;
   const submitting = status === "sending";
-  const siteKey = process.env.NEXT_PUBLIC_MENTORSHIP_RECAPTCHA_KEY;
+  const canText = preview || texting;
+  const canSubmit = preview || email;
 
   function change(event) {
     const { name, value } = event.target;
@@ -108,15 +119,19 @@ export default function YouthMentorshipApplication() {
 
   async function submit(event) {
     event.preventDefault();
-    if (submitting) return;
+    if (submitting || !canSubmit) return;
     const form = new FormData(event.currentTarget);
     const data = Object.fromEntries(form);
     for (const key of ["interests", "goals"]) data[key] = form.getAll(key);
     for (const key of ["sms", "guardianSms", "acknowledgment", "guardianAcknowledgment"]) {
       data[key] = form.has(key);
     }
-    if (!captcha.current?.getValue()) {
-      setStatus("Please complete the security check before submitting.");
+    if (!validateApplication(data)) {
+      setStatus("Please check your answers and make sure required fields contain more than spaces.");
+      return;
+    }
+    if (preview) {
+      setStatus("received");
       return;
     }
     requestId.current ??= crypto.randomUUID();
@@ -125,12 +140,11 @@ export default function YouthMentorshipApplication() {
       const response = await fetch("/api/youth-mentorship", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ data, requestId: requestId.current, token: captcha.current?.getValue() }),
+        body: JSON.stringify({ data, requestId: requestId.current }),
       });
       if (!response.ok) throw new Error();
       setStatus("received");
     } catch {
-      captcha.current?.reset();
       setStatus("We couldn’t confirm your submission. Please try again or contact the mentorship team below.");
     }
   }
@@ -139,11 +153,19 @@ export default function YouthMentorshipApplication() {
     <>
       <Head>
         <title>Youth Mentorship Application | Pathway Humanity</title>
+        {preview && <meta name="robots" content="noindex" />}
         <meta name="description" content="Apply for Pathway VIP, a free mentorship program for Contra Costa County youth ages 13–19." />
       </Head>
       <MainNavBar />
+      {!preview && canSubmit && <BotIdClient protect={protectedRoutes} />}
       <main className={styles.application}>
-        {status === "received" ? <Confirmation minor={minor} /> : (
+        {preview && (
+          <p className={styles.notice}>
+            <strong>Preview only.</strong> Use sample details to try the form. Nothing is submitted, emailed or texted.
+          </p>
+        )}
+        {!canSubmit && <p role="alert">Online applications are temporarily unavailable. Please call <a href="tel:+18887107760">(888) 710-7760</a> ext. 2.</p>}
+        {status === "received" ? <Confirmation minor={minor} preview={preview} /> : (
           <>
             <header>
               <h1>Youth Mentorship Application</h1>
@@ -152,7 +174,8 @@ export default function YouthMentorshipApplication() {
               <p><strong>Open to youth ages 13–19 living in Contra Costa County.</strong></p>
               <p>All fields are required unless marked optional.</p>
             </header>
-            <form onChange={change} onSubmit={submit} method="post" action="/api/youth-mentorship">
+            <form onChange={change} onSubmit={submit} inert={submitting || !canSubmit}
+              method="post" action={preview ? "about:blank" : "/api/youth-mentorship"}>
               <fieldset disabled={submitting}>
                 <legend>About You</legend>
                 <div className={styles.grid}>
@@ -160,12 +183,12 @@ export default function YouthMentorshipApplication() {
                   <Field name="lastName" label="Last Name" autoComplete="family-name" />
                   <Field name="birthDate" type="date" label="Date of Birth" autoComplete="bday" />
                   <Field name="phone" type="tel" label="Phone Number" autoComplete="tel" />
-                  <Field name="contact" label="Preferred Contact Method" options={choices.contact} />
+                  <Field name="contact" label="Preferred Contact Method" options={canText ? choices.contact : ["Phone call", "Email"]} />
                   <Field name="email" type="email" label="Email Address" autoComplete="email" maxLength={254} required={answers.contact === "Email"} />
                   <Field name="city" label="City" autoComplete="address-level2" />
                   <Field name="zip" label="ZIP Code" inputMode="numeric" pattern="[0-9]{5}" maxLength={5} autoComplete="postal-code" />
                 </div>
-                <TextConsent required={answers.contact === "Text message"} />
+                {canText && <TextConsent required={answers.contact === "Text message"} />}
               </fieldset>
               <fieldset disabled={submitting}>
                 <legend>School &amp; Work</legend>
@@ -203,7 +226,7 @@ export default function YouthMentorshipApplication() {
                     <Field name="guardianPhone" type="tel" label="Parent/Guardian Phone Number" autoComplete="section-guardian tel" />
                     <Field name="guardianEmail" type="email" label="Parent/Guardian Email Address" autoComplete="section-guardian email" maxLength={254} required={false} />
                   </div>
-                  <TextConsent guardian />
+                  {canText && <TextConsent guardian />}
                 </fieldset>
               )}
               <fieldset disabled={submitting}>
@@ -214,10 +237,10 @@ export default function YouthMentorshipApplication() {
               <section>
                 <h2>What happens next?</h2>
                 <p>Once you hit submit, our mentorship team will review your application and reach out using your preferred contact method with clear next steps to get you started.</p>
-                {siteKey ? <ReCAPTCHA ref={captcha} sitekey={siteKey} size="compact" /> :
-                  <p>Online submission is currently unavailable. Please contact the mentorship team below.</p>}
                 {status && !submitting && <p role="alert">{status}</p>}
-                <button type="submit" disabled={submitting || !siteKey}>{submitting ? "Submitting…" : "Submit Application"}</button>
+                <button type="submit" disabled={submitting || !canSubmit}>
+                  {preview ? "Preview confirmation" : submitting ? "Submitting…" : "Submit Application"}
+                </button>
               </section>
             </form>
           </>
