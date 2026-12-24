@@ -3,8 +3,10 @@ import Script from "next/script";
 import 'bootstrap/dist/css/bootstrap.min.css';
 
 function MyApp({ Component, pageProps }) {
+  const trackPage = !Component.privateForm;
   return (
     <>
+      {trackPage && <>
       <Script
         strategy="afterInteractive"
         src="https://www.googletagmanager.com/gtag/js?id=GTM-TH5M28TZ"
@@ -23,6 +25,7 @@ function MyApp({ Component, pageProps }) {
           `,
         }}
       />
+      </>}
       <Component {...pageProps} />
 
       {/* Global Teal Background */}

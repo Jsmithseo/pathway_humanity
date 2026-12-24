@@ -117,42 +117,12 @@ export default function PathwayHumanity() {
       </section>
       <Container>
       <div className="cta" style={{ color: "black" }}>
-  <section aria-labelledby="youth-mentorship-application">
-    <p id="youth-mentorship-application" className="cta-title">Youth Mentorship Application</p>
-    <p>For Contra Costa County residents ages 13–19. If you’re under 18, have a parent or guardian complete the acknowledgment in the application.</p>
-    <p>
-      <a className="cta-link" href="/documents/youth-mentorship-application.pdf" style={{ color: "black", fontWeight: "700", fontSize: "1.1rem" }}>
-        Open the Youth Mentorship Application (PDF) →
-      </a>
-    </p>
-    <p>For help returning your completed application, call <a href="tel:+18887107760">888-710-7760</a>, ext. 2.</p>
-  </section>
-
-  <hr />
-
-  <p className="cta-title">Mentorship Questionnaire</p>
-
-  <p>
-    You can also complete the Mentorship Questionnaire to tell our team about your current situation and the support you’re looking for.
-  </p>
-
-  <p>
-    <a
-      className="cta-link"
-      href="https://www.pathwayhumanity.com/questionnaire"
-      target="_blank"
-      rel="noopener noreferrer"
-      style={{ color: "black", fontWeight: "700", fontSize: "1.1rem" }}
-    >
-      Complete the Mentorship Questionnaire →
+  <section id="youth-mentorship-application">
+    <p>For Contra Costa County residents ages 13–19. If you’re under 18, have a parent or guardian available to help with the application.</p>
+    <a className="cta-link" href="/youth-mentorship-application" style={{ fontSize: "1.1rem" }}>
+      Youth Mentorship Application →
     </a>
-  </p>
-
-  <p>
-    After submitting your questionnaire, a member of the Pathway Humanity team
-    will review your responses and follow up with personalized recommendations,
-    program details, and the next steps in the mentorship process.
-  </p>
+  </section>
 
   <hr />
 
