@@ -7,6 +7,19 @@ pathwayhumanity.com
 
 ${funding}`;
 
+export function staffMessage(application) {
+  const lines = ["Pathway VIP Youth Mentorship Application", ""];
+  for (const [key, value] of Object.entries(application)) {
+    const label = key[0].toUpperCase() + key.slice(1).replace(/[A-Z]/g, " $&");
+    const answer = Array.isArray(value) ? value.join(", ") : String(value);
+    lines.push(label + ": " + answer.replace(/\r?\n/g, "\n  "));
+  }
+  if (application.guardianName) {
+    lines.push("", "Guardian follow-up required. Obtain signed consent before enrollment.");
+  }
+  return lines.join("\n");
+}
+
 export function messages(data) {
   const { firstName, guardianName, guardianEmail, email, sms, guardianSms } = data;
   const emails = [];
@@ -34,7 +47,7 @@ ${guardianName ? "3. Parent/Guardian Check-In: We'll also contact your parent or
 
 Have a question before we reach out? Just reply to this email or call us at (888) 710-7760 ext. 2.
 
-Follow us on Instagram @pathway_humanity.
+Follow us on Instagram @pathwayhumanity.
 
 Talk soon,
 ${signature}`,
@@ -53,11 +66,23 @@ ${signature}`,
       preview: "Quick program overview and parent/guardian consent next steps.",
       text: `Hi ${guardianName},
 
-${firstName} recently applied to join Pathway VIP, Pathway Humanity's free Youth Mentorship Program for Contra Costa County youth ages 13–19. Because ${firstName} is under 18, we'd like to share program details and confirm your consent before moving forward.
+${firstName} recently submitted an application to join Pathway VIP, Pathway Humanity's free Youth Mentorship Program for Contra Costa County youth ages 13–19. Because ${firstName} is under 18, we are reaching out to introduce ourselves, share what the program is all about, and confirm your consent before moving forward.
+
+What is Pathway VIP?
 
 Pathway VIP is a voluntary, 90-day mentorship program designed to help young people build confidence, strengthen life skills, explore college and career paths, and work toward their personal goals alongside positive, supportive mentors. Participants earn points for showing up and hitting milestones, starting with 100 welcome points upon enrollment, which can be redeemed for real-world experiences and rewards.
 
-The next step is a quick 5-minute check-in with our team and a signed parent/guardian consent form. Simply reply to this email with a good time for a brief phone call, or call (888) 710-7760 ext. 2. We're happy to answer any questions about the schedule, activities, or mentorship team.
+Key details at a glance
+
+• Free for eligible Contra Costa County youth ages 13–19
+• Participation is 100% voluntary
+• The next step is a quick 5-minute check-in with our team and a signed parent/guardian consent form.
+
+How to get started
+
+Simply reply to this email with a good time for a brief phone call, or reach out to us directly at (888) 710-7760 ext. 2. We're happy to answer any questions you have about the schedule, activities, or mentorship team.
+
+Thank you for your time, and we look forward to connecting with you!
 
 Warmly,
 ${signature}`,

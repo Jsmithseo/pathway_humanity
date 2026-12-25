@@ -2,9 +2,28 @@ import twilio from "twilio";
 import { checkBotId } from "botid/server";
 import { inbox, validateApplication } from "../../lib/mentorship";
 import { deliveryOptions } from "../../lib/mentorshipDelivery";
-import { messages, sendEmail } from "../../lib/mentorshipMessages";
+import { messages, sendEmail, staffMessage } from "../../lib/mentorshipMessages";
 
 export const config = { api: { bodyParser: { sizeLimit: "16kb" } } };
+
+// For an approved relay that handles retries, STOP/HELP and delivery to the
+// confirmed line. Never forward the application or email addresses to it.
+async function sendThroughRelay(from, { to, body }, key) {
+  const response = await fetch(process.env.MENTORSHIP_SMS_WEBHOOK_URL, {
+    method: "POST",
+    redirect: "error",
+    headers: {
+      Authorization: "Bearer " + process.env.MENTORSHIP_SMS_WEBHOOK_TOKEN,
+      "Content-Type": "application/json",
+      "Idempotency-Key": key,
+    },
+    body: JSON.stringify({ from, to, body }),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok || (await response.json()).accepted !== true) {
+    throw new Error("Text was not acknowledged");
+  }
+}
 
 async function sendText(client, text, requestId) {
   const messagingServiceSid = process.env.TWILIO_MESSAGING_SERVICE_SID;
@@ -33,8 +52,8 @@ export default async function handler(req, res) {
   if (!application || typeof requestId !== "string" || !/^[a-f0-9-]{36}$/.test(requestId)) {
     return res.status(400).end();
   }
-  const { preview, email, texting } = deliveryOptions();
-  if (preview || !email || (!texting && (application.sms || application.guardianSms))) {
+  const { preview, email, texting, textNumber } = deliveryOptions();
+  if (preview || !email || !texting) {
     return res.status(503).end();
   }
 
@@ -46,7 +65,7 @@ export default async function handler(req, res) {
     await sendEmail({
       to: inbox,
       subject: "New Pathway VIP application " + requestId,
-      text: Object.entries(application).map(([key, value]) => key + ": " + value).join("\n"),
+      text: staffMessage(application),
     }, "application-" + requestId);
   } catch {
     return res.status(503).end();
@@ -55,16 +74,23 @@ export default async function handler(req, res) {
   // A failed confirmation should never cause an applicant to submit twice.
   const { emails, texts } = messages(application);
   const { TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN } = process.env;
-  const client = texts.length ? twilio(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, { timeout: 8000 }) : null;
+  const client = texts.length && !textNumber ? twilio(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, { timeout: 8000 }) : null;
   const results = await Promise.allSettled([
     ...emails.map((email, index) => sendEmail(email, "confirmation-" + requestId + "-" + index)),
-    ...texts.map(text => sendText(client, text, requestId)),
+    ...texts.map((text, index) => textNumber
+      ? sendThroughRelay(textNumber, text, "sms-" + requestId + "-" + index)
+      : sendText(client, text, requestId)),
   ]);
   if (results.some(result => result.status === "rejected")) {
+    const failed = results.flatMap((result, i) => {
+      if (result.status === "fulfilled") return [];
+      if (i < emails.length) return ["Check email delivery to " + emails[i].to];
+      return ["Check text delivery and opt-out status for " + texts[i - emails.length].to];
+    });
     await sendEmail({
       to: inbox,
       subject: "Follow-up needed for Pathway VIP application " + requestId,
-      text: "A confirmation could not be sent. Check the application and follow up using the contact preferences provided.",
+      text: ["We couldn't confirm delivery. Check before sending another message.", ...failed].join("\n"),
     }, "follow-up-" + requestId).catch(() => console.error("Mentorship follow-up notification failed"));
   }
   return res.status(201).json({ received: true });

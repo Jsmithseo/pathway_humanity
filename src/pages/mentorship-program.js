@@ -9,12 +9,12 @@ export default function PathwayHumanity() {
   return (
     <>
       <Head>
-        <title>Pathway Humanity — Mentorship Program Overview</title>
+        <title>Pathway VIP Youth Mentorship Program | Pathway Humanity</title>
         <meta
           name="description"
-          content="Pathway Humanity’s mentorship program in Richmond & Antioch provides guidance, life skills, and clear pathways into education, apprenticeships, or the workforce."
+          content="Pathway VIP is a free 90-day mentorship program for Contra Costa County youth ages 13–19. Learn life skills, explore careers and college, and earn rewards."
         />
-        <meta property="og:title" content="Pathway Humanity — Mentorship Program Overview" />
+        <meta property="og:title" content="Pathway VIP Youth Mentorship Program | Pathway Humanity" />
         <meta
           property="og:description"
           content="Goal setting, skills workshops, job shadowing, networking, mock interviews, and incentives including stipends, college fee support, internships, and employment pathways."
@@ -118,7 +118,9 @@ export default function PathwayHumanity() {
       <Container>
       <div className="cta" style={{ color: "black" }}>
   <section id="youth-mentorship-application">
-    <p>For Contra Costa County residents ages 13–19. If you’re under 18, have a parent or guardian available to help with the application.</p>
+    <h2 className="cta-title">Join Pathway VIP</h2>
+    <p>Our free 90-day mentorship program is open to Contra Costa County residents ages 13–19. You’ll start with 100 welcome points when you enroll and earn more toward experiences and rewards as you reach your goals.</p>
+    <p>The application takes about two minutes. If you’re under 18, have a parent or guardian available to help.</p>
     <a className="cta-link" href="/youth-mentorship-application" style={{ fontSize: "1.1rem" }}>
       Youth Mentorship Application →
     </a>
@@ -127,17 +129,9 @@ export default function PathwayHumanity() {
   <hr />
 
   <p>
-    Questions? Feel free to contact us anytime at:
-  </p>
-
-  <p>
-    <a
-      className="cta-link"
-      href="mailto:info@pathwayhumanity.com"
-      style={{ color: "black" }}
-    >
-      info@pathwayhumanity.com
-    </a>
+    Questions? Contact our mentorship team at{" "}
+    <a href="mailto:mentorship@pathwayhumanity.com">mentorship@pathwayhumanity.com</a>{" "}
+    or <a href="tel:+18887107760">(888) 710-7760</a> ext. 2.
   </p>
 </div>
 </Container>
@@ -265,10 +259,14 @@ export default function PathwayHumanity() {
         }
 
         .cta {
+          overflow-wrap: anywhere;
           background: #f7fffd;
           border: 1px solid #d7f0ea;
           border-radius: 12px;
           padding: 16px 18px;
+        }
+        #youth-mentorship-application {
+          scroll-margin-top: 7rem;
         }
         .cta-title {
           margin: 0 0 6px;
@@ -277,9 +275,13 @@ export default function PathwayHumanity() {
           text-transform: uppercase;
           letter-spacing: .02em;
         }
-        .cta-link {
-          color: var(--teal-dark);
+        .cta a {
+          color: #005b59;
           text-decoration: underline;
+        }
+        .cta-link {
+          display: inline-block;
+          padding-block: .75rem;
           font-weight: 700;
         }
 

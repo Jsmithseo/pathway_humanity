@@ -65,7 +65,7 @@ function TextConsent({ guardian, required }) {
       {guardian && <strong>For the parent or guardian to complete </strong>}
       {!required && <strong>(optional) </strong>}
       I agree to receive automated Pathway VIP application and enrollment texts from Pathway Humanity
-      at {guardian ? "my parent or guardian number" : "my number"}. Message frequency varies.
+      at {guardian ? "the parent or guardian phone number above" : "my number"}. Message frequency varies.
       Message and data rates may apply. Reply STOP to unsubscribe or HELP for help.
       Consent is optional for participation. <a href="/privacy" target="_blank" rel="noreferrer">Privacy</a>
       {" · "}<a href="/terms-of-use" target="_blank" rel="noreferrer">Terms</a>
@@ -79,26 +79,25 @@ function Confirmation({ minor, preview }) {
       <h1 tabIndex={-1} ref={element => element?.focus()}>
         {preview && "Sample confirmation • "}Application Received—You’re on the List!
       </h1>
-      <p>Thanks for applying to Pathway VIP with Pathway Humanity. Our mentorship team is reviewing your interests and goals.</p>
+      <p>Thanks for applying to Pathway VIP with Pathway Humanity. Our mentorship team has your application and is already reviewing your interests and goals.</p>
       <h2>What happens next?</h2>
-      <p>Expect to hear from us within 1–2 business days via the contact method you chose.</p>
-      {minor && <p>We’ll also reach out to your parent or guardian to confirm consent before enrollment.</p>}
-      <p>Once you’re enrolled, you’ll start with 100 welcome points toward real-world experiences and rewards.</p>
-      <p>Follow us on Instagram <a href="https://www.instagram.com/pathway_humanity/">@pathway_humanity</a> to see what’s coming up.</p>
+      <p>Expect to hear from us within 1–2 business days via the contact method you chose (text, call, or email).</p>
+      {minor && <p>We’ll also reach out to your parent or guardian to confirm consent so we can get you officially enrolled.</p>}
+      <p>Ready to start earning? Once you’re enrolled, you’ll kick off with 100 welcome points toward real-world experiences and rewards.</p>
+      <p>In the meantime, follow us on Instagram <a href="https://www.instagram.com/pathwayhumanity/">@pathwayhumanity</a> to see what’s coming up.</p>
       <a href="/">Back to pathwayhumanity.com</a>
     </section>
   );
 }
 
-export default function YouthMentorshipApplication({ preview, email, texting }) {
+export default function YouthMentorshipApplication({ preview, email, texting, textNumber }) {
   const [age, setAge] = useState(null);
   const [answers, setAnswers] = useState({});
   const [status, setStatus] = useState("");
   const requestId = useRef(null);
   const minor = age >= 13 && age < 18;
   const submitting = status === "sending";
-  const canText = preview || texting;
-  const canSubmit = preview || email;
+  const canSubmit = preview || (email && texting);
 
   function change(event) {
     const { name, value } = event.target;
@@ -142,7 +141,7 @@ export default function YouthMentorshipApplication({ preview, email, texting }) 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ data, requestId: requestId.current }),
       });
-      if (!response.ok) throw new Error();
+      if (!response.ok || !(await response.json()).received) throw new Error();
       setStatus("received");
     } catch {
       setStatus("We couldn’t confirm your submission. Please try again or contact the mentorship team below.");
@@ -183,12 +182,12 @@ export default function YouthMentorshipApplication({ preview, email, texting }) 
                   <Field name="lastName" label="Last Name" autoComplete="family-name" />
                   <Field name="birthDate" type="date" label="Date of Birth" autoComplete="bday" />
                   <Field name="phone" type="tel" label="Phone Number" autoComplete="tel" />
-                  <Field name="contact" label="Preferred Contact Method" options={canText ? choices.contact : ["Phone call", "Email"]} />
+                  <Field name="contact" label="Preferred Contact Method" options={choices.contact} />
                   <Field name="email" type="email" label="Email Address" autoComplete="email" maxLength={254} required={answers.contact === "Email"} />
                   <Field name="city" label="City" autoComplete="address-level2" />
                   <Field name="zip" label="ZIP Code" inputMode="numeric" pattern="[0-9]{5}" maxLength={5} autoComplete="postal-code" />
                 </div>
-                {canText && <TextConsent required={answers.contact === "Text message"} />}
+                <TextConsent required={answers.contact === "Text message"} />
               </fieldset>
               <fieldset disabled={submitting}>
                 <legend>School &amp; Work</legend>
@@ -226,7 +225,7 @@ export default function YouthMentorshipApplication({ preview, email, texting }) 
                     <Field name="guardianPhone" type="tel" label="Parent/Guardian Phone Number" autoComplete="section-guardian tel" />
                     <Field name="guardianEmail" type="email" label="Parent/Guardian Email Address" autoComplete="section-guardian email" maxLength={254} required={false} />
                   </div>
-                  {canText && <TextConsent guardian />}
+                  <TextConsent guardian />
                 </fieldset>
               )}
               <fieldset disabled={submitting}>
@@ -247,6 +246,7 @@ export default function YouthMentorshipApplication({ preview, email, texting }) 
         )}
         <footer>
           <p>Questions? Contact our mentorship team at <a href={"mailto:" + inbox}>{inbox}</a> or <a href="tel:+18887107760">(888) 710-7760</a> ext. 2.</p>
+          {textNumber && !preview && <p><a href={"sms:" + textNumber}>Text the mentorship team</a></p>}
           <small>{funding}</small>
         </footer>
       </main>
